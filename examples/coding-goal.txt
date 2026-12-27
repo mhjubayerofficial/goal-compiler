@@ -1,0 +1,1 @@
+build a small github tool in javascript that checks if a website certificate expires soon and warns me, with tests
