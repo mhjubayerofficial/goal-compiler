@@ -1,0 +1,96 @@
+# Goal Compiler
+
+**Messy human goal in → brief a human can approve and an AI can execute out.**
+For AI chatting, AI coding, and AI content creation. Zero dependencies, no API key, nothing leaves your machine.
+
+> Part 1 of a 14-part build combining a **Goal Compiler** with a **Creator Proof Studio**. See roadmap below.
+
+## Who is this for?
+
+- People who use AI daily but get vague results from vague goals ("make something good soon")
+- Developers handing work to coding agents (Claude Code, Cursor, Codex, Qoder…)
+- Creators making AI-assisted content who need claims sourced before scripting
+- Anyone switching between AI tools and re-explaining the same goal
+
+## Why?
+
+AI output quality is capped by goal quality. A compiled brief forces the missing pieces into the open — audience, deadline, deliverables, acceptance tests, safety limits, open questions — *before* the AI starts, so the human approves a plan instead of fixing a mess.
+
+## Use cases
+
+1. **Coding:** `goal-compiler "build a cert expiry checker"` → structured brief + `AGENTS.md` your coding agent follows, with tests and approval gates built in.
+2. **Content:** `goal-compiler "make todays video about fake AI skills"` → script brief with hook formula and a claim/source table to fill before scripting.
+3. **Chat:** `goal-compiler "explain subnetting, I am a beginner"` → ready-to-paste prompt with format, evidence, and honesty rules.
+4. **Safety:** paste a goal containing an API key by accident → it is redacted from every output, with a rotate-it warning.
+
+## Quick start
+
+Requires Node.js ≥ 18. No install step for local use:
+
+```bash
+node bin/goal-compiler.js "build a github cli tool in javascript with tests"
+node bin/goal-compiler.js --file examples/content-goal.txt --format content
+node bin/goal-compiler.js "make a video about X" --audience "students" --deadline "tomorrow 8am" --out ./brief
+echo "আমি একটি ভিডিও বানাতে চাই" | node bin/goal-compiler.js --stdin --format json
+```
+
+Options: `--type coding|content|chat|auto`, `--audience`, `--deadline`, `--constraint` (repeatable), `--format markdown|json|prompt|agents|content|all`, `--out <dir>`, `--file`, `--stdin`.
+
+Outputs: `brief.json` (machine-readable), `brief.md` (human), `prompt.txt` (paste into any AI chat), plus `AGENTS.md` for coding or `content-brief.md` (claim/source table) for content.
+
+As a library:
+
+```js
+const { compileGoal, renderPrompt } = require('./src/compiler');
+const brief = compileGoal('make a douyin video with captions', { deadline: 'tomorrow 8am' });
+console.log(renderPrompt(brief));
+```
+
+## Example output (abridged)
+
+```
+# Goal Brief
+**Goal:** make todays video about fake AI skills malware, english for facebook…
+- **Type:** content
+## Deliverables
+- Hook-first script with payoff withheld
+- Claim/source table (every fact sourced or labelled unproven)
+## Open questions (answer before starting)
+- What length / format (e.g. 45s short, 800-word post)?
+- What sources prove the factual claims?
+```
+
+## Honest limits
+
+- Deterministic rules, not an LLM: type/language detection is keyword- and script-based (EN/BN/ZH) and can be wrong — `--type` overrides it, low confidence is warned.
+- It compiles the goal; it does not do the work, verify claims, or judge quality. Later parts add that.
+- Secret redaction catches common key shapes only; it is a safety net, not a guarantee. Never paste real secrets into prompts.
+- Open questions are templates per type, not understanding of your specific situation.
+
+## Roadmap — parts 2–14
+
+| Part | Adds |
+|---|---|
+| 2 | Claims ledger: extract claims, attach sources/dates/confidence |
+| 3 | Hook scorer + script structure checker |
+| 4 | Caption timing + bilingual caption pack (EN/CN/BN) |
+| 5 | Disclosure + fact-safety gate (suspected ≠ proven) |
+| 6 | Posting pack generator per platform |
+| 7 | Adapters: export briefs for Claude / Cursor / Codex / Qoder / ChatGPT |
+| 8 | Web demo (paste goal → brief, in-browser) |
+| 9 | MCP server so AI tools can call the compiler themselves |
+| 10 | GitHub Action: compile + gate PRs/issues on brief quality |
+| 11 | Evidence checker: verify "done" claims against files/tests/links |
+| 12 | Handoff packet: redacted state transfer between AI tools |
+| 13 | Docs, examples gallery, release |
+| 14 | Marketplace listing + launch |
+
+## Development
+
+```bash
+npm test   # node:test, zero dependencies
+```
+
+## License
+
+MIT
