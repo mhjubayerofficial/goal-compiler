@@ -3,6 +3,7 @@
 const fs = require('node:fs');
 const path = require('node:path');
 const { compileGoal, renderMarkdown, renderPrompt, renderAgentsMd, renderContentBrief, renderAll } = require('../src/compiler');
+const { createLedger, auditLedger, renderLedgerMarkdown, renderLedgerCsv } = require('../src/claims');
 
 const HELP = `goal-compiler — compile a messy human goal into a brief humans approve and AI can execute.
 
@@ -10,6 +11,9 @@ Usage:
   goal-compiler "make a video about X" [--type coding|content|chat|auto]
   goal-compiler --file goal.txt [--audience "..."] [--deadline "..."]
   echo "build an app" | goal-compiler --stdin
+  goal-compiler claims --file draft.txt [--format markdown|json|csv] [--out <dir>]
+      Part 2: extract factual claims into a ledger with a publish gate
+      (every claim needs a source; suspected is never upgraded to proven).
 
 Options:
   --type <t>          coding | content | chat | auto (default auto)
@@ -50,7 +54,31 @@ function main(argv = process.argv.slice(2)) {
   if (opts.help) { process.stdout.write(HELP); return 0; }
   let goal = opts.goal;
   if (opts.file) goal = fs.readFileSync(opts.file, 'utf8');
-  else if (opts.stdin || !goal) goal = fs.readFileSync(0, 'utf8');
+  else if (opts.stdin || !goal || goal === 'claims') goal = fs.readFileSync(0, 'utf8');
+  if (opts.goal === 'claims') {
+    const ledger = createLedger(goal);
+    if (opts.out) {
+      fs.mkdirSync(opts.out, { recursive: true });
+      const files = {
+        'claims.md': renderLedgerMarkdown(ledger),
+        'claims.json': JSON.stringify({ ...ledger, audit: auditLedger(ledger) }, null, 2) + '\n',
+        'claims.csv': renderLedgerCsv(ledger),
+      };
+      for (const [name, content] of Object.entries(files)) {
+        fs.writeFileSync(path.join(opts.out, name), content);
+        process.stdout.write(`wrote ${path.join(opts.out, name)}\n`);
+      }
+      return 0;
+    }
+    const formats = {
+      markdown: () => renderLedgerMarkdown(ledger),
+      json: () => JSON.stringify({ ...ledger, audit: auditLedger(ledger) }, null, 2) + '\n',
+      csv: () => renderLedgerCsv(ledger),
+    };
+    if (!formats[opts.format]) throw new Error(`unknown claims format: ${opts.format} (use markdown|json|csv)`);
+    process.stdout.write(formats[opts.format]());
+    return 0;
+  }
   const brief = compileGoal(goal, opts);
   if (opts.out) {
     fs.mkdirSync(opts.out, { recursive: true });
