@@ -1,0 +1,4 @@
+A fictional payment app exposed 2 million records in 2026.
+Attackers reportedly used AI to write the phishing pages.
+This is the first time a scanner caught every fake login page.
+What would you do if your password leaked?
