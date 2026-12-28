@@ -3,7 +3,7 @@
 **Messy human goal in → brief a human can approve and an AI can execute out.**
 For AI chatting, AI coding, and AI content creation. Zero dependencies, no API key, nothing leaves your machine.
 
-> Part 1 of a 14-part build combining a **Goal Compiler** with a **Creator Proof Studio**. See roadmap below.
+> Parts 1–2 of a 14-part build combining a **Goal Compiler** with a **Creator Proof Studio**. See roadmap below.
 
 ## Who is this for?
 
@@ -38,6 +38,22 @@ Options: `--type coding|content|chat|auto`, `--audience`, `--deadline`, `--const
 
 Outputs: `brief.json` (machine-readable), `brief.md` (human), `prompt.txt` (paste into any AI chat), plus `AGENTS.md` for coding or `content-brief.md` (claim/source table) for content.
 
+## Part 2 — Claims ledger
+
+Paste a draft script/post; get every factual claim listed with a publish gate:
+
+```bash
+node bin/goal-compiler.js claims --file examples/claims-draft.txt
+node bin/goal-compiler.js claims --file draft.txt --format csv --out ./ledger
+```
+
+- Extracts statistic / date / comparison / causal / assertion claims; skips questions, opinions, instructions
+- Flags absolute wording ("first", "best", "every"), numbers and dates to copy exactly
+- Every claim starts **unproven** (hedged wording like "reportedly" starts **suspected**)
+- Publish gate stays **NOT READY** until each claim has a source and none is unproven
+- A hedged claim can never be upgraded to proven by attaching a source — suspected ≠ proven
+- Library: `createLedger`, `attachSource(ledger, 'C1', {source, date, confidence})`, `auditLedger`
+
 As a library:
 
 ```js
@@ -63,7 +79,7 @@ console.log(renderPrompt(brief));
 ## Honest limits
 
 - Deterministic rules, not an LLM: type/language detection is keyword- and script-based (EN/BN/ZH) and can be wrong — `--type` overrides it, low confidence is warned.
-- It compiles the goal; it does not do the work, verify claims, or judge quality. Later parts add that.
+- It compiles the goal; it does not do the work or judge quality. The claims ledger extracts and gates claims — it does not verify them; a human attaches real sources.
 - Secret redaction catches common key shapes only; it is a safety net, not a guarantee. Never paste real secrets into prompts.
 - Open questions are templates per type, not understanding of your specific situation.
 
@@ -71,7 +87,7 @@ console.log(renderPrompt(brief));
 
 | Part | Adds |
 |---|---|
-| 2 | Claims ledger: extract claims, attach sources/dates/confidence |
+| 2 | ✅ Claims ledger: extract claims, attach sources/dates/confidence |
 | 3 | Hook scorer + script structure checker |
 | 4 | Caption timing + bilingual caption pack (EN/CN/BN) |
 | 5 | Disclosure + fact-safety gate (suspected ≠ proven) |
