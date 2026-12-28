@@ -137,7 +137,7 @@ function compileGoal(rawGoal, opts = {}) {
   if (secretsFound.length) warnings.push(`Secret-like value(s) detected (${secretsFound.join(', ')}) and redacted from all outputs. Rotate the real secret if it was shared anywhere.`);
   if (requested === 'auto' && detected.confidence === 'low') warnings.push('Type detection confidence is low; pass --type coding|content|chat to be sure.');
   return {
-    version: '0.1.0',
+    version: '0.2.0',
     goal,
     language,
     type,
