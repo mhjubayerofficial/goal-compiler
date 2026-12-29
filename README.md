@@ -3,7 +3,7 @@
 **Messy human goal in → brief a human can approve and an AI can execute out.**
 For AI chatting, AI coding, and AI content creation. Zero dependencies, no API key, nothing leaves your machine.
 
-> Parts 1–2 of a 14-part build combining a **Goal Compiler** with a **Creator Proof Studio**. See roadmap below.
+> Parts 1–3 of a 14-part build combining a **Goal Compiler** with a **Creator Proof Studio**. See roadmap below.
 
 ## Who is this for?
 
@@ -54,6 +54,21 @@ node bin/goal-compiler.js claims --file draft.txt --format csv --out ./ledger
 - A hedged claim can never be upgraded to proven by attaching a source — suspected ≠ proven
 - Library: `createLedger`, `attachSource(ledger, 'C1', {source, date, confidence})`, `auditLedger`
 
+## Part 3 — Hook scorer + script structure checker
+
+Score a short-form script before recording it:
+
+```bash
+node bin/goal-compiler.js hook --file examples/script-draft.txt
+node bin/goal-compiler.js hook "Why did 3 of your logins fail before one worked?"
+```
+
+- Hook scored 0–100 with explainable checks: opening length (4–14 words), question/tension, one specific detail, who it touches, payoff withheld, no weak opener ("in this video…"), no clickbait/absolutes
+- Whole-script checks: payoff leaking into the first third, closing question must be open-ended (yes/no is flagged), sentences over 25 words (caption-hard), estimated spoken length vs target
+- Verdict `READY` / `NEEDS WORK` with a fix-first list; secrets in the draft are redacted from output
+- Library: `scoreHook(text)`, `checkScript(text, {targetSeconds})`, `extractHook(text)`
+- Honest limit: it scores structure, not truth — a strong hook on an unproven claim is still blocked by the Part 2 claims gate
+
 As a library:
 
 ```js
@@ -83,12 +98,12 @@ console.log(renderPrompt(brief));
 - Secret redaction catches common key shapes only; it is a safety net, not a guarantee. Never paste real secrets into prompts.
 - Open questions are templates per type, not understanding of your specific situation.
 
-## Roadmap — parts 2–14
+## Roadmap — parts 4–14
 
 | Part | Adds |
 |---|---|
 | 2 | ✅ Claims ledger: extract claims, attach sources/dates/confidence |
-| 3 | Hook scorer + script structure checker |
+| 3 | ✅ Hook scorer + script structure checker |
 | 4 | Caption timing + bilingual caption pack (EN/CN/BN) |
 | 5 | Disclosure + fact-safety gate (suspected ≠ proven) |
 | 6 | Posting pack generator per platform |
