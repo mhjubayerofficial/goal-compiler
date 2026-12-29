@@ -1,0 +1,5 @@
+Why did 3 of your logins fail before one worked?
+Most people scroll past that pattern without a second look.
+Attackers test stolen passwords quietly, one account at a time.
+The fix is a unique password plus two-factor login on every account.
+What would you check first on your own account?
