@@ -4,6 +4,7 @@ const fs = require('node:fs');
 const path = require('node:path');
 const { compileGoal, renderMarkdown, renderPrompt, renderAgentsMd, renderContentBrief, renderAll } = require('../src/compiler');
 const { createLedger, auditLedger, renderLedgerMarkdown, renderLedgerCsv } = require('../src/claims');
+const { checkScript, renderHookMarkdown } = require('../src/hook');
 
 const HELP = `goal-compiler — compile a messy human goal into a brief humans approve and AI can execute.
 
@@ -14,6 +15,9 @@ Usage:
   goal-compiler claims --file draft.txt [--format markdown|json|csv] [--out <dir>]
       Part 2: extract factual claims into a ledger with a publish gate
       (every claim needs a source; suspected is never upgraded to proven).
+  goal-compiler hook --file script.txt [--format markdown|json] [--out <dir>]
+      Part 3: score the hook and check script structure (payoff withheld,
+      open-ended closing question, spoken length).
 
 Options:
   --type <t>          coding | content | chat | auto (default auto)
@@ -52,10 +56,13 @@ function parseArgs(argv) {
 function main(argv = process.argv.slice(2)) {
   const opts = parseArgs(argv);
   if (opts.help) { process.stdout.write(HELP); return 0; }
+  const sub = opts.goal.split(' ')[0];
+  const inline = opts.goal.slice(sub.length).trim();
   let goal = opts.goal;
   if (opts.file) goal = fs.readFileSync(opts.file, 'utf8');
-  else if (opts.stdin || !goal || goal === 'claims') goal = fs.readFileSync(0, 'utf8');
-  if (opts.goal === 'claims') {
+  else if (opts.stdin || !goal || ((sub === 'claims' || sub === 'hook') && !inline)) goal = fs.readFileSync(0, 'utf8');
+  else if (sub === 'claims' || sub === 'hook') goal = inline;
+  if (sub === 'claims') {
     const ledger = createLedger(goal);
     if (opts.out) {
       fs.mkdirSync(opts.out, { recursive: true });
@@ -76,6 +83,28 @@ function main(argv = process.argv.slice(2)) {
       csv: () => renderLedgerCsv(ledger),
     };
     if (!formats[opts.format]) throw new Error(`unknown claims format: ${opts.format} (use markdown|json|csv)`);
+    process.stdout.write(formats[opts.format]());
+    return 0;
+  }
+  if (sub === 'hook') {
+    const result = checkScript(goal);
+    if (opts.out) {
+      fs.mkdirSync(opts.out, { recursive: true });
+      const files = {
+        'hook.md': renderHookMarkdown(result),
+        'hook.json': JSON.stringify(result, null, 2) + '\n',
+      };
+      for (const [name, content] of Object.entries(files)) {
+        fs.writeFileSync(path.join(opts.out, name), content);
+        process.stdout.write(`wrote ${path.join(opts.out, name)}\n`);
+      }
+      return 0;
+    }
+    const formats = {
+      markdown: () => renderHookMarkdown(result),
+      json: () => JSON.stringify(result, null, 2) + '\n',
+    };
+    if (!formats[opts.format]) throw new Error(`unknown hook format: ${opts.format} (use markdown|json)`);
     process.stdout.write(formats[opts.format]());
     return 0;
   }
