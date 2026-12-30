@@ -3,7 +3,7 @@
 **Messy human goal in → brief a human can approve and an AI can execute out.**
 For AI chatting, AI coding, and AI content creation. Zero dependencies, no API key, nothing leaves your machine.
 
-> Parts 1–3 of a 14-part build combining a **Goal Compiler** with a **Creator Proof Studio**. See roadmap below.
+> Parts 1–4 of a 14-part build combining a **Goal Compiler** with a **Creator Proof Studio**. See roadmap below.
 
 ## Who is this for?
 
@@ -69,6 +69,21 @@ node bin/goal-compiler.js hook "Why did 3 of your logins fail before one worked?
 - Library: `scoreHook(text)`, `checkScript(text, {targetSeconds})`, `extractHook(text)`
 - Honest limit: it scores structure, not truth — a strong hook on an unproven claim is still blocked by the Part 2 claims gate
 
+## Part 4 — Caption timing + bilingual caption pack
+
+Turn a finished script into timed captions, Chinese on top and English underneath (or EN/BN):
+
+```bash
+node bin/goal-compiler.js captions --file examples/caption-script-zh.txt --translation examples/caption-script-en.txt --format srt
+node bin/goal-compiler.js captions --file script.txt --out ./captions   # .md .srt .vtt .txt .json
+```
+
+- Splits sentences into readable cues (≤42 chars EN/BN, ≤20 ZH), times each from speaking rate (EN 2.5 words/s, BN 2.2, ZH 4 chars/s), flags too-fast / too-long / over-long cues
+- Pairing is **sentence-for-sentence**: the translation is split inside its own sentence's cues, so it can never drift onto the wrong sentence; a count mismatch is flagged, never padded
+- Exports SRT, WebVTT, plain two-line text and a markdown report with a `READY` / `NEEDS WORK` verdict
+- Library: `buildCaptions(text, {translation, startAt, gap, maxChars})`, `renderSrt`, `renderVtt`
+- Honest limits: timing is estimated, not measured from audio — check it against the real voiceover. It pairs your translation; it does not translate.
+
 As a library:
 
 ```js
@@ -98,13 +113,13 @@ console.log(renderPrompt(brief));
 - Secret redaction catches common key shapes only; it is a safety net, not a guarantee. Never paste real secrets into prompts.
 - Open questions are templates per type, not understanding of your specific situation.
 
-## Roadmap — parts 4–14
+## Roadmap — parts 5–14
 
 | Part | Adds |
 |---|---|
 | 2 | ✅ Claims ledger: extract claims, attach sources/dates/confidence |
 | 3 | ✅ Hook scorer + script structure checker |
-| 4 | Caption timing + bilingual caption pack (EN/CN/BN) |
+| 4 | ✅ Caption timing + bilingual caption pack (EN/CN/BN) |
 | 5 | Disclosure + fact-safety gate (suspected ≠ proven) |
 | 6 | Posting pack generator per platform |
 | 7 | Adapters: export briefs for Claude / Cursor / Codex / Qoder / ChatGPT |
