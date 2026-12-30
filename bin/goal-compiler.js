@@ -5,6 +5,7 @@ const path = require('node:path');
 const { compileGoal, renderMarkdown, renderPrompt, renderAgentsMd, renderContentBrief, renderAll } = require('../src/compiler');
 const { createLedger, auditLedger, renderLedgerMarkdown, renderLedgerCsv } = require('../src/claims');
 const { checkScript, renderHookMarkdown } = require('../src/hook');
+const { buildCaptions, renderSrt, renderVtt, renderBilingualText, renderCaptionMarkdown } = require('../src/captions');
 
 const HELP = `goal-compiler — compile a messy human goal into a brief humans approve and AI can execute.
 
@@ -18,6 +19,11 @@ Usage:
   goal-compiler hook --file script.txt [--format markdown|json] [--out <dir>]
       Part 3: score the hook and check script structure (payoff withheld,
       open-ended closing question, spoken length).
+  goal-compiler captions --file script-zh.txt [--translation script-en.txt]
+      [--format markdown|srt|vtt|text|json] [--out <dir>]
+      Part 4: timed bilingual caption pack (primary line on top, e.g.
+      Chinese voice with English underneath). Timing is estimated from
+      speaking rate; it pairs your translation, it does not translate.
 
 Options:
   --type <t>          coding | content | chat | auto (default auto)
@@ -46,6 +52,7 @@ function parseArgs(argv) {
     else if (a === '--out') opts.out = next();
     else if (a === '--file') opts.file = next();
     else if (a === '--stdin') opts.stdin = true;
+    else if (a === '--translation') opts.translation = next();
     else if (a.startsWith('--')) throw new Error(`unknown option: ${a}`);
     else positional.push(a);
   }
@@ -60,8 +67,8 @@ function main(argv = process.argv.slice(2)) {
   const inline = opts.goal.slice(sub.length).trim();
   let goal = opts.goal;
   if (opts.file) goal = fs.readFileSync(opts.file, 'utf8');
-  else if (opts.stdin || !goal || ((sub === 'claims' || sub === 'hook') && !inline)) goal = fs.readFileSync(0, 'utf8');
-  else if (sub === 'claims' || sub === 'hook') goal = inline;
+  else if (opts.stdin || !goal || ((sub === 'claims' || sub === 'hook' || sub === 'captions') && !inline)) goal = fs.readFileSync(0, 'utf8');
+  else if (sub === 'claims' || sub === 'hook' || sub === 'captions') goal = inline;
   if (sub === 'claims') {
     const ledger = createLedger(goal);
     if (opts.out) {
@@ -105,6 +112,35 @@ function main(argv = process.argv.slice(2)) {
       json: () => JSON.stringify(result, null, 2) + '\n',
     };
     if (!formats[opts.format]) throw new Error(`unknown hook format: ${opts.format} (use markdown|json)`);
+    process.stdout.write(formats[opts.format]());
+    return 0;
+  }
+  if (sub === 'captions') {
+    const translation = opts.translation ? fs.readFileSync(opts.translation, 'utf8') : null;
+    const pack = buildCaptions(goal, { translation });
+    if (opts.out) {
+      fs.mkdirSync(opts.out, { recursive: true });
+      const files = {
+        'captions.md': renderCaptionMarkdown(pack),
+        'captions.srt': renderSrt(pack),
+        'captions.vtt': renderVtt(pack),
+        'captions.txt': renderBilingualText(pack),
+        'captions.json': JSON.stringify(pack, null, 2) + '\n',
+      };
+      for (const [name, content] of Object.entries(files)) {
+        fs.writeFileSync(path.join(opts.out, name), content);
+        process.stdout.write(`wrote ${path.join(opts.out, name)}\n`);
+      }
+      return 0;
+    }
+    const formats = {
+      markdown: () => renderCaptionMarkdown(pack),
+      srt: () => renderSrt(pack),
+      vtt: () => renderVtt(pack),
+      text: () => renderBilingualText(pack),
+      json: () => JSON.stringify(pack, null, 2) + '\n',
+    };
+    if (!formats[opts.format]) throw new Error(`unknown captions format: ${opts.format} (use markdown|srt|vtt|text|json)`);
     process.stdout.write(formats[opts.format]());
     return 0;
   }
