@@ -3,7 +3,7 @@
 **Messy human goal in → brief a human can approve and an AI can execute out.**
 For AI chatting, AI coding, and AI content creation. Zero dependencies, no API key, nothing leaves your machine.
 
-> Parts 1–4 of a 14-part build combining a **Goal Compiler** with a **Creator Proof Studio**. See roadmap below.
+> Parts 1–5 of a 14-part build combining a **Goal Compiler** with a **Creator Proof Studio**. See roadmap below.
 
 ## Who is this for?
 
@@ -84,6 +84,22 @@ node bin/goal-compiler.js captions --file script.txt --out ./captions   # .md .s
 - Library: `buildCaptions(text, {translation, startAt, gap, maxChars})`, `renderSrt`, `renderVtt`
 - Honest limits: timing is estimated, not measured from audio — check it against the real voiceover. It pairs your translation; it does not translate.
 
+## Part 5 — Disclosure + fact-safety gate
+
+Last check before publishing a script or post:
+
+```bash
+node bin/goal-compiler.js gate --file examples/gate-draft.txt --ai-visuals
+node bin/goal-compiler.js gate --file draft.txt --ai-visuals --ai-voice --out ./gate
+```
+
+- Declare what applies (`--ai-visuals`, `--ai-voice`, `--ai-script`, `--ai-translation`, `--sponsored`); the gate blocks if the draft has no matching disclosure line, and prints a ready-to-paste disclosure pack in English, Chinese and Bangla
+- Blocks overclaiming wording: suspected presented as proven, accessed/exposed stated as stolen/leaked, scheduled/processing stated as live, downloads stated as victims, "no evidence" stated as proof of safety — honest negations ("exposed, not stolen", "scheduled, not live yet") pass
+- Blocks statistic/date claims with no source marker in the draft, and any possible secret pasted into it (redacted, never echoed)
+- Exit code 1 when NOT READY, so it can gate a publish script or CI step
+- Library: `checkDraft(text, {disclosures})`, `buildDisclosure(kinds, lang)`, `renderGateMarkdown`
+- Honest limit: it checks wording and disclosure, not truth — a READY verdict does not prove any claim; Part 2 tracks the sources
+
 As a library:
 
 ```js
@@ -120,7 +136,7 @@ console.log(renderPrompt(brief));
 | 2 | ✅ Claims ledger: extract claims, attach sources/dates/confidence |
 | 3 | ✅ Hook scorer + script structure checker |
 | 4 | ✅ Caption timing + bilingual caption pack (EN/CN/BN) |
-| 5 | Disclosure + fact-safety gate (suspected ≠ proven) |
+| 5 | ✅ Disclosure + fact-safety gate (suspected ≠ proven) |
 | 6 | Posting pack generator per platform |
 | 7 | Adapters: export briefs for Claude / Cursor / Codex / Qoder / ChatGPT |
 | 8 | Web demo (paste goal → brief, in-browser) |
