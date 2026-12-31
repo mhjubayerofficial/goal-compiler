@@ -6,6 +6,7 @@ const { compileGoal, renderMarkdown, renderPrompt, renderAgentsMd, renderContent
 const { createLedger, auditLedger, renderLedgerMarkdown, renderLedgerCsv } = require('../src/claims');
 const { checkScript, renderHookMarkdown } = require('../src/hook');
 const { buildCaptions, renderSrt, renderVtt, renderBilingualText, renderCaptionMarkdown } = require('../src/captions');
+const { checkDraft, renderGateMarkdown } = require('../src/gate');
 
 const HELP = `goal-compiler — compile a messy human goal into a brief humans approve and AI can execute.
 
@@ -24,6 +25,12 @@ Usage:
       Part 4: timed bilingual caption pack (primary line on top, e.g.
       Chinese voice with English underneath). Timing is estimated from
       speaking rate; it pairs your translation, it does not translate.
+  goal-compiler gate --file draft.txt [--ai-visuals] [--ai-voice]
+      [--ai-script] [--ai-translation] [--sponsored]
+      [--format markdown|json] [--out <dir>]
+      Part 5: disclosure + fact-safety gate before publishing. Declared
+      AI/sponsored use must be disclosed in the draft; suspected is not
+      proven, accessed/exposed is not stolen, scheduled is not live.
 
 Options:
   --type <t>          coding | content | chat | auto (default auto)
@@ -38,7 +45,7 @@ Options:
 `;
 
 function parseArgs(argv) {
-  const opts = { constraints: [], format: 'markdown', type: 'auto' };
+  const opts = { constraints: [], format: 'markdown', type: 'auto', disclosures: [] };
   const positional = [];
   for (let i = 0; i < argv.length; i++) {
     const a = argv[i];
@@ -53,6 +60,11 @@ function parseArgs(argv) {
     else if (a === '--file') opts.file = next();
     else if (a === '--stdin') opts.stdin = true;
     else if (a === '--translation') opts.translation = next();
+    else if (a === '--ai-visuals') opts.disclosures.push('ai-visuals');
+    else if (a === '--ai-voice') opts.disclosures.push('ai-voice');
+    else if (a === '--ai-script') opts.disclosures.push('ai-script');
+    else if (a === '--ai-translation') opts.disclosures.push('ai-translation');
+    else if (a === '--sponsored') opts.disclosures.push('sponsored');
     else if (a.startsWith('--')) throw new Error(`unknown option: ${a}`);
     else positional.push(a);
   }
@@ -67,8 +79,8 @@ function main(argv = process.argv.slice(2)) {
   const inline = opts.goal.slice(sub.length).trim();
   let goal = opts.goal;
   if (opts.file) goal = fs.readFileSync(opts.file, 'utf8');
-  else if (opts.stdin || !goal || ((sub === 'claims' || sub === 'hook' || sub === 'captions') && !inline)) goal = fs.readFileSync(0, 'utf8');
-  else if (sub === 'claims' || sub === 'hook' || sub === 'captions') goal = inline;
+  else if (opts.stdin || !goal || ((sub === 'claims' || sub === 'hook' || sub === 'captions' || sub === 'gate') && !inline)) goal = fs.readFileSync(0, 'utf8');
+  else if (sub === 'claims' || sub === 'hook' || sub === 'captions' || sub === 'gate') goal = inline;
   if (sub === 'claims') {
     const ledger = createLedger(goal);
     if (opts.out) {
@@ -143,6 +155,28 @@ function main(argv = process.argv.slice(2)) {
     if (!formats[opts.format]) throw new Error(`unknown captions format: ${opts.format} (use markdown|srt|vtt|text|json)`);
     process.stdout.write(formats[opts.format]());
     return 0;
+  }
+  if (sub === 'gate') {
+    const result = checkDraft(goal, { disclosures: opts.disclosures });
+    if (opts.out) {
+      fs.mkdirSync(opts.out, { recursive: true });
+      const files = {
+        'gate.md': renderGateMarkdown(result),
+        'gate.json': JSON.stringify(result, null, 2) + '\n',
+      };
+      for (const [name, content] of Object.entries(files)) {
+        fs.writeFileSync(path.join(opts.out, name), content);
+        process.stdout.write(`wrote ${path.join(opts.out, name)}\n`);
+      }
+      return result.ready ? 0 : 1;
+    }
+    const formats = {
+      markdown: () => renderGateMarkdown(result),
+      json: () => JSON.stringify(result, null, 2) + '\n',
+    };
+    if (!formats[opts.format]) throw new Error(`unknown gate format: ${opts.format} (use markdown|json)`);
+    process.stdout.write(formats[opts.format]());
+    return result.ready ? 0 : 1;
   }
   const brief = compileGoal(goal, opts);
   if (opts.out) {
