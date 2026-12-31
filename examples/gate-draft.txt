@@ -1,0 +1,5 @@
+Attackers reportedly accessed a fictional test server, and copying is unconfirmed.
+The fix is scheduled for tomorrow and is not live yet.
+Source: fictional vendor note, checked today.
+Disclosure: AI-generated visuals are conceptual illustrations, not real footage.
+What would you check first?
