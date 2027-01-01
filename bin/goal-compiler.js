@@ -7,6 +7,7 @@ const { createLedger, auditLedger, renderLedgerMarkdown, renderLedgerCsv } = req
 const { checkScript, renderHookMarkdown } = require('../src/hook');
 const { buildCaptions, renderSrt, renderVtt, renderBilingualText, renderCaptionMarkdown } = require('../src/captions');
 const { checkDraft, renderGateMarkdown } = require('../src/gate');
+const { buildPostingPack, renderPostingMarkdown } = require('../src/posting');
 
 const HELP = `goal-compiler — compile a messy human goal into a brief humans approve and AI can execute.
 
@@ -31,6 +32,15 @@ Usage:
       Part 5: disclosure + fact-safety gate before publishing. Declared
       AI/sponsored use must be disclosed in the draft; suspected is not
       proven, accessed/exposed is not stolen, scheduled is not live.
+  goal-compiler post --title "..." --file caption-en.txt
+      [--title-zh "..."] [--file-zh caption-zh.txt]
+      [--platforms facebook,instagram,bilibili,douyin,xiaohongshu,kuaishou]
+      [--hashtags "cybersecurity,soc"] [--link https://...]
+      [--schedule "2027-01-02 08:00 Asia/Shanghai"] [--ai-visuals] ...
+      [--format markdown|json] [--out <dir>]
+      Part 6: copy-ready posting pack per platform (title, caption with
+      disclosure appended, capped hashtags, checklist), gate-checked.
+      Posts nothing; exit 1 when NOT READY.
 
 Options:
   --type <t>          coding | content | chat | auto (default auto)
@@ -45,7 +55,7 @@ Options:
 `;
 
 function parseArgs(argv) {
-  const opts = { constraints: [], format: 'markdown', type: 'auto', disclosures: [] };
+  const opts = { constraints: [], format: 'markdown', type: 'auto', disclosures: [], hashtags: [] };
   const positional = [];
   for (let i = 0; i < argv.length; i++) {
     const a = argv[i];
@@ -65,6 +75,13 @@ function parseArgs(argv) {
     else if (a === '--ai-script') opts.disclosures.push('ai-script');
     else if (a === '--ai-translation') opts.disclosures.push('ai-translation');
     else if (a === '--sponsored') opts.disclosures.push('sponsored');
+    else if (a === '--title') opts.title = next();
+    else if (a === '--title-zh') opts.titleZh = next();
+    else if (a === '--file-zh') opts.fileZh = next();
+    else if (a === '--platforms') opts.platforms = next().split(',').map((x) => x.trim()).filter(Boolean);
+    else if (a === '--hashtags') opts.hashtags.push(...next().split(',').map((x) => x.trim()).filter(Boolean));
+    else if (a === '--link') opts.link = next();
+    else if (a === '--schedule') opts.schedule = next();
     else if (a.startsWith('--')) throw new Error(`unknown option: ${a}`);
     else positional.push(a);
   }
@@ -175,6 +192,35 @@ function main(argv = process.argv.slice(2)) {
       json: () => JSON.stringify(result, null, 2) + '\n',
     };
     if (!formats[opts.format]) throw new Error(`unknown gate format: ${opts.format} (use markdown|json)`);
+    process.stdout.write(formats[opts.format]());
+    return result.ready ? 0 : 1;
+  }
+  if (sub === 'post') {
+    const result = buildPostingPack({
+      title: opts.title || '', titleZh: opts.titleZh || '',
+      body: opts.file ? goal : inline,
+      bodyZh: opts.fileZh ? fs.readFileSync(opts.fileZh, 'utf8') : '',
+      hashtags: opts.hashtags, platforms: opts.platforms,
+      disclosures: opts.disclosures, link: opts.link || '', schedule: opts.schedule || '',
+    });
+    if (opts.out) {
+      fs.mkdirSync(opts.out, { recursive: true });
+      const files = {
+        'posting-pack.md': renderPostingMarkdown(result),
+        'posting-pack.json': JSON.stringify(result, null, 2) + '\n',
+      };
+      for (const pack of result.packs) files[`${pack.platform}.txt`] = `${pack.title}\n\n${pack.caption}\n`;
+      for (const [name, content] of Object.entries(files)) {
+        fs.writeFileSync(path.join(opts.out, name), content);
+        process.stdout.write(`wrote ${path.join(opts.out, name)}\n`);
+      }
+      return result.ready ? 0 : 1;
+    }
+    const formats = {
+      markdown: () => renderPostingMarkdown(result),
+      json: () => JSON.stringify(result, null, 2) + '\n',
+    };
+    if (!formats[opts.format]) throw new Error(`unknown post format: ${opts.format} (use markdown|json)`);
     process.stdout.write(formats[opts.format]());
     return result.ready ? 0 : 1;
   }
