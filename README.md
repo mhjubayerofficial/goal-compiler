@@ -3,7 +3,7 @@
 **Messy human goal in → brief a human can approve and an AI can execute out.**
 For AI chatting, AI coding, and AI content creation. Zero dependencies, no API key, nothing leaves your machine.
 
-> Parts 1–5 of a 14-part build combining a **Goal Compiler** with a **Creator Proof Studio**. See roadmap below.
+> Parts 1–6 of a 14-part build combining a **Goal Compiler** with a **Creator Proof Studio**. See roadmap below.
 
 ## Who is this for?
 
@@ -100,6 +100,24 @@ node bin/goal-compiler.js gate --file draft.txt --ai-visuals --ai-voice --out ./
 - Library: `checkDraft(text, {disclosures})`, `buildDisclosure(kinds, lang)`, `renderGateMarkdown`
 - Honest limit: it checks wording and disclosure, not truth — a READY verdict does not prove any claim; Part 2 tracks the sources
 
+## Part 6 — Posting pack generator per platform
+
+One approved draft in, copy-ready packs out — Facebook, Instagram, LinkedIn (English) and Bilibili, Douyin, Xiaohongshu/RedNote, Kuaishou (Chinese):
+
+```bash
+node bin/goal-compiler.js post --title "Suspected is not proven" --title-zh "怀疑不等于证实" \
+  --file examples/posting-caption-en.txt --file-zh examples/posting-caption-zh.txt \
+  --platforms facebook,instagram,bilibili,douyin,xiaohongshu,kuaishou \
+  --hashtags "cybersecurity,soc,网络安全" --ai-visuals \
+  --schedule "2027-01-02 08:00 Asia/Shanghai" --out ./posting-pack
+```
+
+- Per platform: title with character count, caption with the Part 5 disclosure line appended in that platform's language (so it cannot be forgotten), hashtags normalised/deduped and capped (dropped ones are reported, e.g. Kuaishou's 4), and a posting checklist (final file not preview, verify timezone, verify actually live, record the live link)
+- Every caption runs through the Part 5 gate first: suspected-as-proven, exposed-as-stolen, scheduled-as-live and secrets block the whole pack; exit code 1 when NOT READY
+- `--out` writes `posting-pack.md`, `posting-pack.json` and one copy-paste `.txt` per platform
+- Library: `buildPostingPack({title, titleZh, body, bodyZh, hashtags, platforms, disclosures, link, schedule})`, `normalizeHashtags`
+- Honest limits: it posts nothing and translates nothing — missing Chinese text is flagged, never filled in. Length/hashtag caps are conservative pack defaults, not a promise about current platform limits; verify on upload. Overlong titles/captions block instead of being silently truncated.
+
 As a library:
 
 ```js
@@ -129,7 +147,7 @@ console.log(renderPrompt(brief));
 - Secret redaction catches common key shapes only; it is a safety net, not a guarantee. Never paste real secrets into prompts.
 - Open questions are templates per type, not understanding of your specific situation.
 
-## Roadmap — parts 5–14
+## Roadmap — parts 2–14
 
 | Part | Adds |
 |---|---|
@@ -137,7 +155,7 @@ console.log(renderPrompt(brief));
 | 3 | ✅ Hook scorer + script structure checker |
 | 4 | ✅ Caption timing + bilingual caption pack (EN/CN/BN) |
 | 5 | ✅ Disclosure + fact-safety gate (suspected ≠ proven) |
-| 6 | Posting pack generator per platform |
+| 6 | ✅ Posting pack generator per platform |
 | 7 | Adapters: export briefs for Claude / Cursor / Codex / Qoder / ChatGPT |
 | 8 | Web demo (paste goal → brief, in-browser) |
 | 9 | MCP server so AI tools can call the compiler themselves |

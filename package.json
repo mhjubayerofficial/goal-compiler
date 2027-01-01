@@ -2,7 +2,7 @@
   "bin": {
     "goal-compiler": "bin/goal-compiler.js"
   },
-  "description": "Compile a messy human goal into a brief humans approve and AI can execute \u2014 chat, coding, and content.",
+  "description": "Compile a messy human goal into a brief humans approve and AI can execute — chat, coding, and content.",
   "engines": {
     "node": ">=18"
   },
@@ -20,5 +20,5 @@
   "scripts": {
     "test": "node --test"
   },
-  "version": "0.5.0"
+  "version": "0.6.0"
 }
